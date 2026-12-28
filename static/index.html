@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dora — Docker Manager</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="46" height="46" rx="12" fill="#12324a" stroke="#2ea6ff" stroke-opacity=".35"/>
+        <path d="M9 24 C 14 16, 20 16, 24 24 C 28 32, 34 32, 39 24" stroke="#2ea6ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M9 24 C 14 32, 20 32, 24 24 C 28 16, 34 16, 39 24" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+        <circle cx="24" cy="24" r="4.2" fill="#e6edf3"/>
+      </svg>
+    </span>
+    <div class="brand-text">
+      <h1>Dora</h1>
+      <p class="tagline" data-i18n="tagline">Docker Manager</p>
+      <p class="host-line" id="hostLine">—</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span id="connBadge" class="status-pill ok"><span class="dot" aria-hidden="true"></span><span data-i18n="live">Live</span></span>
+    <span id="clock" class="clock-chip">--:--:--</span>
+    <div class="lang-switch" role="group" aria-label="Language / Limbă">
+      <button id="langEn" class="lang-btn" aria-pressed="true">EN</button>
+      <button id="langRo" class="lang-btn" aria-pressed="false">RO</button>
+    </div>
+    <button id="logoutBtn" class="btn small hidden" data-i18n="logout">Logout</button>
+    <span id="userChip" class="clock-chip hidden"></span>
+  </div>
+</header>
+
+<nav id="tabs" class="tabs" aria-label="Sections">
+  <button data-tab="dashboard" class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span data-i18n="dashboard">Dashboard</span></button>
+  <button data-tab="containers" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="17" r="1.2" fill="currentColor"/></svg><span data-i18n="containers">Containers</span></button>
+  <button data-tab="images" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5-4 4-3-3-2 2"/></svg><span data-i18n="images">Images</span></button>
+  <button data-tab="volumes" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span data-i18n="volumes">Volumes</span></button>
+  <button data-tab="networks" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 5l3 3M5 19l3-3M16 19l3-3"/></svg><span data-i18n="networks">Networks</span></button>
+  <button data-tab="stacks" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5M3 18l9 5 9-5"/></svg><span data-i18n="stacks">Stacks</span></button>
+  <button data-tab="events" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg><span data-i18n="events">Events</span></button>
+  <button data-tab="system" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg><span data-i18n="systemTab">System</span></button>
+  <button data-tab="files" class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg><span data-i18n="files">Files</span></button>
+</nav>
+
+<main class="grid">
+  <!-- Dashboard -->
+  <div id="tab-dashboard" class="tab-panel">
+    <section class="card span-4" id="cpuCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 5V3M15 5V3M9 21v-2M15 21v-2M5 9H3M5 15H3M21 9h-2M21 15h-2"/></svg></span>
+        <h2 data-i18n="cpu">CPU</h2>
+        <span class="big" id="cpuTotal">—</span>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <p class="sub" id="cpuModel">—</p>
+      <div id="coreBars" class="core-bars"></div>
+      <div class="kv">
+        <span><span data-i18n="cores">Cores</span>: <b id="cpuCores">—</b></span>
+        <span><span data-i18n="load">Load</span>: <b id="loadAvg">—</b></span>
+      </div>
+    </section>
+
+    <section class="card span-4" id="memCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 6v12M11 6v12M15 6v12M19 6v12"/></svg></span>
+        <h2 data-i18n="memory">Memory</h2>
+        <span class="big" id="memPct">—</span>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="bar"><div id="memBar" class="fill"></div></div>
+      <div class="kv">
+        <span><span data-i18n="used">Used</span>: <b id="memUsed">—</b></span>
+        <span><span data-i18n="total">Total</span>: <b id="memTotal">—</b></span>
+        <span><span data-i18n="available">Available</span>: <b id="memAvail">—</b></span>
+      </div>
+      <div class="kv dim">
+        <span>Swap: <b id="swapInfo">—</b></span>
+        <span><span data-i18n="cached">Cached</span>: <b id="memCached">—</b></span>
+      </div>
+    </section>
+
+    <section class="card span-4" id="gpuCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h4M14 12h4M8 17v3M16 17v3"/><circle cx="12" cy="12" r="2.2"/></svg></span>
+        <h2 data-i18n="gpu">GPU</h2>
+        <span class="big" id="gpuTemp">—</span>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <p class="sub" id="gpuName">—</p>
+      <div class="gpu-bars">
+        <div class="gpu-bar-row"><span class="gpu-bar-lbl"><span data-i18n="util">Util</span></span><span class="track"><div id="gpuUtilBar" class="fill"></div></span><span class="gpu-bar-val" id="gpuUtilVal">—</span></div>
+        <div class="gpu-bar-row"><span class="gpu-bar-lbl"><span data-i18n="mem">Mem</span></span><span class="track"><div id="gpuMemBar" class="fill"></div></span><span class="gpu-bar-val" id="gpuMemVal">—</span></div>
+        <div class="gpu-bar-row"><span class="gpu-bar-lbl"><span data-i18n="temp">Temp</span></span><span class="track"><div id="gpuTempBar" class="fill"></div></span><span class="gpu-bar-val" id="gpuTempVal">—</span></div>
+        <div class="gpu-bar-row"><span class="gpu-bar-lbl"><span data-i18n="power">Power</span></span><span class="track"><div id="gpuPowerBar" class="fill"></div></span><span class="gpu-bar-val" id="gpuPowerVal">—</span></div>
+      </div>
+      <div class="kv">
+        <span><span data-i18n="util">Util</span>: <b id="gpuUtil">—</b></span>
+        <span><span data-i18n="mem">Mem</span>: <b id="gpuMem">—</b></span>
+        <span><span data-i18n="power">Power</span>: <b id="gpuPower">—</b></span>
+      </div>
+      <div class="kv dim">
+        <span><span data-i18n="fan">Fan</span>: <b id="gpuFan">—</b></span>
+        <span>SM: <b id="gpuClockSm">—</b></span>
+        <span>MEM: <b id="gpuClockMem">—</b></span>
+      </div>
+      <div class="kv dim">
+        <span><span data-i18n="minMax">Min / Max</span> <span data-i18n="temp">Temp</span>: <b id="gpuTempRange">—</b></span>
+        <span><span data-i18n="minMax">Min / Max</span> <span data-i18n="util">Util</span>: <b id="gpuUtilRange">—</b></span>
+      </div>
+      <p class="dim small" id="gpuSource"></p>
+    </section>
+
+    <section class="card span-6" id="netCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M12 3l-4 4M12 3l4 4M12 21l-4-4M12 21l4-4"/></svg></span>
+        <h2 data-i18n="network">Network</h2>
+        <span class="big small-big" id="netTotals">—</span>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="filter-bar">
+        <input id="netFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter network interfaces">
+        <span id="netCount" class="filter-count"></span>
+      </div>
+      <div id="netList" class="net-list"></div>
+    </section>
+
+    <section class="card span-3" id="tempCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4a2 2 0 1 1 4 0v9a4 4 0 1 1-8 0V4a2 2 0 1 1 4 0"/><path d="M14 4v9"/></svg></span>
+        <h2 data-i18n="temperatures">Temperatures</h2>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="filter-bar">
+        <input id="tempFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter temperatures">
+        <span id="tempCount" class="filter-count"></span>
+      </div>
+      <div id="tempList" class="temp-list"></div>
+    </section>
+
+    <section class="card span-3" id="sysCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></span>
+        <h2 data-i18n="system">System</h2>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="kv col">
+        <span><span data-i18n="hostname">Hostname</span>: <b id="sysHost">—</b></span>
+        <span>OS: <b id="sysOs">—</b></span>
+        <span>Kernel: <b id="sysKernel">—</b></span>
+        <span><span data-i18n="uptime">Uptime</span>: <b id="sysUptime">—</b></span>
+      </div>
+    </section>
+
+    <section class="card span-8">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V10M8 20V4M13 20V14M18 20V7M23 20V12"/></svg></span>
+        <h2 data-i18n="cpuMemHistory">CPU &amp; Memory — history</h2>
+        <span class="dim small" id="histRange">—</span>
+      </div>
+      <canvas id="chartCpuMem" height="180"></canvas>
+    </section>
+
+    <section class="card span-4">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V10M8 20V4M13 20V14M18 20V7M23 20V12"/></svg></span>
+        <h2 data-i18n="gpuHistory">GPU — history</h2>
+      </div>
+      <canvas id="chartGpu" height="180"></canvas>
+    </section>
+
+    <section class="card span-8">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V10M8 20V4M13 20V14M18 20V7M23 20V12"/></svg></span>
+        <h2 data-i18n="netHistory">Network — history</h2>
+      </div>
+      <canvas id="chartNet" height="160"></canvas>
+    </section>
+
+    <section class="card span-4" id="diskCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+        <h2 data-i18n="disks">Disks</h2>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="filter-bar">
+        <input id="diskFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter disks">
+        <span id="diskCount" class="filter-count"></span>
+      </div>
+      <div id="diskList" class="disk-list"></div>
+    </section>
+
+    <section class="card span-12">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+        <h2 data-i18n="topProcesses">Top processes</h2>
+        <span class="dim small" data-i18n="topHint">by CPU, refreshed every second</span>
+      </div>
+      <div class="filter-bar">
+        <input id="procFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter processes">
+        <select id="procSort" aria-label="Sort processes">
+          <option value="cpu" data-i18n="sortCpu">CPU ↓</option>
+          <option value="mem" data-i18n="sortMem">Memory ↓</option>
+          <option value="name" data-i18n="sortName">Name A–Z</option>
+        </select>
+        <span id="procCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="procTable">
+          <thead><tr>
+            <th>PID</th><th data-i18n="name">Name</th>
+            <th>CPU %</th><th data-i18n="memory">Memory</th><th>MEM %</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Containers -->
+  <div id="tab-containers" class="tab-panel hidden">
+    <section class="card span-12" id="contCard">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="17" r="1.2" fill="currentColor"/></svg></span>
+        <h2 data-i18n="containers">Containers</h2>
+        <span class="dim small" id="dockerSummary">—</span>
+        <span class="card-status" data-state="ok" aria-hidden="true"></span>
+      </div>
+      <div class="form-row">
+        <input id="newImage" type="text" placeholder="nginx:latest" aria-label="Image">
+        <input id="newName" type="text" placeholder="Name (optional)" aria-label="Name">
+        <input id="newPorts" type="text" placeholder="8080:80 (optional)" aria-label="Ports">
+        <button id="createContainerBtn" class="btn primary" data-i18n="create">Create</button>
+      </div>
+      <p id="createMsg" class="dim small"></p>
+      <div class="filter-bar">
+        <input id="contFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter containers">
+        <select id="contStateFilter" aria-label="Filter by state">
+          <option value="all" data-i18n="all">All</option>
+          <option value="running" data-i18n="running">running</option>
+          <option value="exited" data-i18n="exited">exited</option>
+          <option value="paused" data-i18n="paused">paused</option>
+          <option value="restarting" data-i18n="restarting">restarting</option>
+          <option value="dead" data-i18n="dead">dead</option>
+        </select>
+        <span id="contCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="contTable">
+          <thead><tr>
+            <th data-i18n="name">Name</th><th data-i18n="image">Image</th>
+            <th data-i18n="state">State</th><th>CPU %</th>
+            <th data-i18n="memory">Memory</th><th data-i18n="ports">Ports</th>
+            <th data-i18n="actions">Actions</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="containerDetail">Container detail</h2>
+      </div>
+      <div class="form-row compact">
+        <input id="detailId" type="text" placeholder="Container ID" aria-label="Container ID">
+        <button id="inspectBtn" class="btn" data-i18n="inspect">Inspect</button>
+        <button id="logsBtn" class="btn" data-i18n="logs">Logs</button>
+        <button id="topBtn" class="btn" data-i18n="top">Top</button>
+        <button id="statsBtn" class="btn" data-i18n="stats">Stats</button>
+        <button id="duplicateBtn" class="btn" data-i18n="duplicate">Duplicate</button>
+        <button id="updateBtn" class="btn" data-i18n="update">Update</button>
+        <input id="renameName" type="text" placeholder="New name" aria-label="New name">
+        <button id="renameBtn" class="btn" data-i18n="rename">Rename</button>
+        <input id="execCmd" type="text" placeholder="Command (e.g. ls -la)" aria-label="Command">
+        <input id="execStdin" type="text" placeholder="stdin (optional)" aria-label="stdin">
+        <button id="execBtn" class="btn" data-i18n="exec">Exec</button>
+      </div>
+      <p id="renameMsg" class="dim small"></p>
+      <pre id="detailOut" class="output">—</pre>
+    </section>
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="containersPrune">Containers — prune</h2>
+        <button id="pruneContainersBtn" class="btn small danger" data-i18n="prune">Prune</button>
+      </div>
+      <p id="pruneContainersMsg" class="dim small"></p>
+    </section>
+  </div>
+
+  <!-- Images -->
+  <div id="tab-images" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="images">Images</h2>
+        <button id="refreshImagesBtn" class="btn small" data-i18n="refresh">Refresh</button>
+        <button id="pruneImagesBtn" class="btn small danger" data-i18n="prune">Prune</button>
+      </div>
+      <div class="form-row">
+        <textarea id="buildDockerfile" rows="4" placeholder="FROM alpine&#10;RUN echo hello" aria-label="Dockerfile"></textarea>
+        <input id="buildTag" type="text" placeholder="tag (e.g. myapp:latest)" aria-label="Build tag">
+        <button id="buildBtn" class="btn primary" data-i18n="build">Build</button>
+      </div>
+      <p id="buildMsg" class="dim small"></p>
+      <div class="form-row">
+        <input id="pullImage" type="text" placeholder="nginx:latest" aria-label="Image to pull">
+        <button id="pullBtn" class="btn primary" data-i18n="pull">Pull</button>
+        <input id="inspectImageId" type="text" placeholder="Image ID / tag" aria-label="Image ID">
+        <button id="inspectImageBtn" class="btn" data-i18n="inspect">Inspect</button>
+        <button id="historyImageBtn" class="btn" data-i18n="history">History</button>
+        <button id="pushImageBtn" class="btn" data-i18n="push">Push</button>
+        <input id="tagRepo" type="text" placeholder="repo" aria-label="Repo">
+        <input id="tagTag" type="text" placeholder="tag" aria-label="Tag">
+        <button id="tagImageBtn" class="btn" data-i18n="tag">Tag</button>
+        <input id="searchQuery" type="text" placeholder="Search registry…" aria-label="Search registry">
+        <button id="searchBtn" class="btn" data-i18n="search">Search</button>
+      </div>
+      <p id="pullMsg" class="dim small"></p>
+      <pre id="inspectImageOut" class="output hidden">—</pre>
+      <pre id="searchOut" class="output hidden">—</pre>
+      <div class="filter-bar">
+        <input id="imgFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter images">
+        <select id="imgTagFilter" aria-label="Filter by tags">
+          <option value="all" data-i18n="all">All</option>
+          <option value="tagged" data-i18n="tagged">tagged</option>
+          <option value="untagged" data-i18n="untagged">untagged</option>
+        </select>
+        <span id="imgCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="imgTable">
+          <thead><tr>
+            <th data-i18n="name">Name</th><th data-i18n="size">Size</th><th data-i18n="created">Created</th><th data-i18n="actions">Actions</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Volumes -->
+  <div id="tab-volumes" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="volumes">Volumes</h2>
+        <button id="refreshVolumesBtn" class="btn small" data-i18n="refresh">Refresh</button>
+        <button id="pruneVolumesBtn" class="btn small danger" data-i18n="prune">Prune</button>
+      </div>
+      <div class="form-row">
+        <input id="newVolume" type="text" placeholder="my-volume" aria-label="Volume name">
+        <button id="createVolumeBtn" class="btn primary" data-i18n="create">Create</button>
+        <button id="inspectVolumeBtn" class="btn" data-i18n="inspect">Inspect</button>
+      </div>
+      <p id="volumeMsg" class="dim small"></p>
+      <pre id="inspectVolumeOut" class="output hidden">—</pre>
+      <div class="filter-bar">
+        <input id="volFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter volumes">
+        <select id="volDriverFilter" aria-label="Filter by driver"><option value="all" data-i18n="all">All</option></select>
+        <span id="volCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="volTable">
+          <thead><tr>
+            <th data-i18n="name">Name</th><th>Driver</th><th data-i18n="created">Created</th><th data-i18n="actions">Actions</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Networks -->
+  <div id="tab-networks" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="networks">Networks</h2>
+        <button id="refreshNetworksBtn" class="btn small" data-i18n="refresh">Refresh</button>
+        <button id="pruneNetworksBtn" class="btn small danger" data-i18n="prune">Prune</button>
+      </div>
+      <div class="form-row">
+        <input id="newNetwork" type="text" placeholder="my-network" aria-label="Network name">
+        <button id="createNetworkBtn" class="btn primary" data-i18n="create">Create</button>
+        <button id="inspectNetworkBtn" class="btn" data-i18n="inspect">Inspect</button>
+        <input id="connectContainer" type="text" placeholder="Container ID" aria-label="Container ID">
+        <button id="connectBtn" class="btn" data-i18n="connect">Connect</button>
+      </div>
+      <p id="networkMsg" class="dim small"></p>
+      <pre id="inspectNetworkOut" class="output hidden">—</pre>
+      <div class="filter-bar">
+        <input id="netTabFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter networks">
+        <select id="netDriverFilter" aria-label="Filter by driver"><option value="all" data-i18n="all">All</option></select>
+        <span id="netTabCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="netTable">
+          <thead><tr>
+            <th data-i18n="name">Name</th><th>Driver</th><th>Containers</th><th data-i18n="actions">Actions</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Stacks -->
+  <div id="tab-stacks" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="stacks">Stacks</h2>
+        <button id="refreshStacksBtn" class="btn small" data-i18n="refresh">Refresh</button>
+      </div>
+      <div class="filter-bar">
+        <input id="stackFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter stacks">
+        <select id="stackStateFilter" aria-label="Filter by state">
+          <option value="all" data-i18n="all">All</option>
+          <option value="running" data-i18n="running">running</option>
+          <option value="exited" data-i18n="exited">exited</option>
+          <option value="paused" data-i18n="paused">paused</option>
+          <option value="restarting" data-i18n="restarting">restarting</option>
+          <option value="dead" data-i18n="dead">dead</option>
+        </select>
+        <span id="stackCount" class="filter-count"></span>
+      </div>
+      <div id="stackList" class="stack-list"></div>
+    </section>
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="deployStack">Deploy stack</h2>
+      </div>
+      <div class="form-row">
+        <input id="stackName" type="text" placeholder="my-stack" aria-label="Stack name">
+      </div>
+      <textarea id="stackYaml" rows="10" aria-label="Compose YAML" placeholder="services:
+  web:
+    image: nginx:latest
+    ports:
+      - '8080:80'"></textarea>
+      <button id="deployBtn" class="btn primary" data-i18n="deploy">Deploy</button>
+      <button id="validateBtn" class="btn" data-i18n="validate">Validate</button>
+      <label class="dim small"><input id="redeployChk" type="checkbox"> <span data-i18n="redeploy">Redeploy (stop + remove existing)</span></label>
+      <p id="validateMsg" class="dim small"></p>
+      <p id="deployMsg" class="dim small"></p>
+    </section>
+  </div>
+
+  <!-- Events -->
+  <div id="tab-events" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="events">Events</h2>
+        <button id="refreshEventsBtn" class="btn small" data-i18n="refresh">Refresh</button>
+      </div>
+      <div class="filter-bar">
+        <input id="evFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter events">
+        <select id="evTypeFilter" aria-label="Filter by type"><option value="all" data-i18n="all">All</option></select>
+        <select id="evActionFilter" aria-label="Filter by action"><option value="all" data-i18n="all">All</option></select>
+        <span id="evCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+          <thead><tr><th data-i18n="time">Time</th><th data-i18n="type">Type</th><th data-i18n="action">Action</th><th data-i18n="name">Name</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- System -->
+  <div id="tab-system" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <h2 data-i18n="systemTab">System</h2>
+        <button id="refreshDfBtn" class="btn small" data-i18n="refresh">Refresh</button>
+        <button id="pruneSystemBtn" class="btn small danger" data-i18n="prune">Prune</button>
+      </div>
+      <pre id="dfOut" class="output">—</pre>
+      <p id="pruneSystemMsg" class="dim small"></p>
+    </section>
+  </div>
+
+  <!-- Files -->
+  <div id="tab-files" class="tab-panel hidden">
+    <section class="card span-12">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span>
+        <h2 data-i18n="files">Files</h2>
+        <span class="dim small" data-i18n="filesHint">read-only browser</span>
+      </div>
+      <div class="files-nav">
+        <button id="filesUp" class="btn small" data-i18n="up">↑ Up</button>
+        <nav id="crumbs" class="crumbs"></nav>
+        <input id="filesPath" type="text" placeholder="/" aria-label="Path">
+        <button id="filesGo" class="btn small" data-i18n="go">Go</button>
+      </div>
+      <p id="filesError" class="error hidden"></p>
+      <div class="filter-bar">
+        <input id="filesFilter" type="search" data-i18n-ph="filter" placeholder="Filter…" aria-label="Filter files">
+        <select id="filesTypeFilter" aria-label="Filter by type">
+          <option value="all" data-i18n="all">All</option>
+          <option value="dirs" data-i18n="directories">Directories</option>
+          <option value="files" data-i18n="filesOnly">Files</option>
+        </select>
+        <span id="filesCount" class="filter-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="filesTable">
+          <thead><tr>
+            <th data-i18n="name">Name</th><th data-i18n="type">Type</th>
+            <th data-i18n="size">Size</th><th data-i18n="modified">Modified</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <span>Dora <span data-i18n="footerTag">— Docker manager, real-time from /proc, /sys and Docker API</span></span>
+  <span id="lastUpdate" class="dim"></span>
+</footer>
+
+<div id="confirmOverlay" class="confirm-overlay hidden">
+  <div class="confirm-card" role="alertdialog" aria-modal="true">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg><span id="confirmTitle">Confirm</span></h2>
+    <p id="confirmText"></p>
+    <p id="confirmSafeNote" class="safe-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="backupNote">A backup snapshot is taken automatically before this action.</span></p>
+    <div class="row">
+      <button id="confirmCancel" class="btn">Cancel</button>
+      <button id="confirmOk" class="btn danger">Confirm</button>
+    </div>
+  </div>
+</div>
+<div id="loginOverlay" class="login-overlay hidden">
+  <form id="loginForm" class="login-card">
+    <h2 data-i18n="loginTitle">Dora — sign in</h2>
+    <p class="dim small" data-i18n="loginHint">Enter the access token set with DORA_TOKEN.</p>
+    <input id="loginToken" type="password" placeholder="Token" autocomplete="current-password" aria-label="Token">
+    <button type="submit" class="btn" data-i18n="loginBtn">Sign in</button>
+    <p id="loginError" class="error hidden"></p>
+  </form>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

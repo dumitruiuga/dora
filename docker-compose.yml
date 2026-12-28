@@ -1,0 +1,19 @@
+services:
+  dora:
+    build: .
+    image: dora:latest
+    container_name: dora
+    network_mode: host
+    environment:
+      - PORT=${PORT:-8899}
+      - DORA_USERS=${DORA_USERS:-}
+      - DORA_TOKEN=${DORA_TOKEN:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc:ro
+      - /sys:/sys:ro
+      - /data:/data:ro
+      - /projects:/projects:ro
+      - /agent-home:/agent-home:ro
+    restart: unless-stopped
+    pid: host
