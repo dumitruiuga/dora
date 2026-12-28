@@ -38,6 +38,40 @@ With users and roles:
 DORA_USERS="admin:secret-admin:admin,ops:secret-ops:operator,guest:secret-guest:viewer" docker compose up -d --build
 ```
 
+## Production (versioned image from GHCR)
+
+Release images are built by GitHub Actions on version tags (`v*`) and published
+to `ghcr.io/dumitruiuga/dora`. Use a pinned version tag — never `latest` in
+production — so deploys are reproducible:
+
+```yaml
+services:
+  dora:
+    image: ghcr.io/dumitruiuga/dora:v0.1.0
+    container_name: dora
+    network_mode: host
+    environment:
+      - PORT=8888
+      - DORA_USERS=admin:secret-admin:admin,ops:secret-ops:operator
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc:ro
+      - /sys:/sys:ro
+    restart: unless-stopped
+    pid: host
+```
+
+Run it:
+
+```bash
+docker compose up -d
+```
+
+To upgrade, change the tag to the next release (e.g. `v0.2.0`) and run
+`docker compose up -d` again — Compose pulls the new image and recreates the
+container. The `docker-compose.yml` in this repo builds locally instead; use
+the YAML above (or a copy of it) for production deployments.
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `8888` | Port the server listens on. |
