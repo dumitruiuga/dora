@@ -1176,32 +1176,37 @@ async function loadFiles(path) {
       b.onclick = () => loadFiles("/" + parts.slice(0, i + 1).join("/"));
       crumbs.appendChild(b);
     });
-    const tbody = $("filesTable").querySelector("tbody");
-    tbody.innerHTML = "";
+    const grid = $("filesGrid");
+    grid.innerHTML = "";
     const fQ = $("filesFilter")?.value || "";
     const fType = $("filesTypeFilter")?.value || "all";
     const shownEntries = (data.entries || []).filter((e) =>
       (fType === "all" || (fType === "dirs" ? e.is_dir : !e.is_dir)) && matchesQuery(fQ, e.name, e.path));
     setCount("filesCount", shownEntries.length, (data.entries || []).length);
-    if (!shownEntries.length) tbody.innerHTML = `<tr><td colspan="4" class="dim">${t("noResults")}</td></tr>`;
+    if (!shownEntries.length) {
+      const empty = document.createElement("div");
+      empty.className = "files-empty dim";
+      empty.textContent = t("noResults");
+      grid.appendChild(empty);
+    }
     if (data.parent) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `<td><a href="#" data-path="${esc(data.parent)}">..</a></td><td>${t("dir")}</td><td>—</td><td>—</td>`;
-      tr.querySelector("a").onclick = (e) => { e.preventDefault(); loadFiles(data.parent); };
-      tbody.appendChild(tr);
+      const up = document.createElement("button");
+      up.className = "file-card file-card-up";
+      up.innerHTML = `<span class="file-icon file-icon-up" aria-hidden="true">↑</span><span class="file-name">..</span><span class="file-meta">${t("dir")}</span>`;
+      up.onclick = () => loadFiles(data.parent);
+      grid.appendChild(up);
     }
     shownEntries.forEach((e) => {
-      const tr = document.createElement("tr");
-      const nameCell = e.is_dir
-        ? `<a href="#" data-path="${esc(e.path)}">${esc(e.name)}/</a>`
-        : esc(e.name);
-      tr.innerHTML = `<td>${nameCell}</td>
-        <td>${e.is_dir ? t("dir") : t("file")}</td>
-        <td>${e.is_dir ? "—" : fmtBytes(e.size)}</td>
-        <td>${fmtDate(e.modified)}</td>`;
-      const a = tr.querySelector("a");
-      if (a) a.onclick = (ev) => { ev.preventDefault(); loadFiles(e.path); };
-      tbody.appendChild(tr);
+      const card = document.createElement(e.is_dir ? "button" : "div");
+      card.className = "file-card" + (e.is_dir ? " file-card-dir" : " file-card-file");
+      const icon = e.is_dir
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3h-9a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7l-2-2z"/><path d="M12 3v4h4"/></svg>`;
+      const meta = e.is_dir ? t("dir") : fmtBytes(e.size);
+      const date = fmtDate(e.modified);
+      card.innerHTML = `<span class="file-icon" aria-hidden="true">${icon}</span><span class="file-name">${esc(e.name)}${e.is_dir ? "/" : ""}</span><span class="file-meta">${meta}${date ? ` · ${date}` : ""}</span>`;
+      if (e.is_dir) card.onclick = () => loadFiles(e.path);
+      grid.appendChild(card);
     });
   } catch (e) {}
 }

@@ -57,6 +57,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /proc:/proc:ro
       - /sys:/sys:ro
+      - /home:/home:ro
     restart: unless-stopped
     pid: host
 ```
