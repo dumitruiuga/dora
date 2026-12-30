@@ -8,7 +8,7 @@ COPY static ./static
 RUN cargo build --release
 
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates smartmontools
 COPY --from=builder /app/target/release/dora /usr/local/bin/dora
 ENV PORT=8888
 EXPOSE 8888
